@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Widget Olahraga & Kalori (Rekomendasi usia)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-r from-green-50 to-blue-50 min-h-screen flex items-center justify-center p-4">
+
+  <div class="bg-white rounded-2xl shadow-lg p-6 max-w-xl w-full">
+    <h1 class="text-2xl font-bold text-green-700 mb-2">Kalkulator Olahraga & Rekomendasi</h1>
+    <p class="text-sm text-gray-600 mb-4">Isi data Anda → lihat rekomendasi olahraga + link YouTube → pilih olahraga & durasi → hitung kalori.</p>
+
+    <!-- Data user -->
+    <div class="grid grid-cols-1 gap-3 mb-4">
+      <div>
+        <label class="text-sm text-gray-700">Usia (tahun)</label>
+        <input id="age" type="number" min="5" placeholder="contoh: 35" class="mt-1 w-full p-2 border rounded" />
+      </div>
+      <div>
+        <label class="text-sm text-gray-700">Jenis kelamin</label>
+        <select id="gender" class="mt-1 w-full p-2 border rounded">
+          <option value="">-- Pilih --</option>
+          <option value="male">Laki-laki</option>
+          <option value="female">Perempuan</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-sm text-gray-700">Berat badan (kg)</label>
+        <input id="weight" type="number" min="20" placeholder="contoh: 65" class="mt-1 w-full p-2 border rounded" />
+      </div>
+    </div>
+
+    <!-- Rekomendasi -->
+    <div id="recBox" class="mb-4 hidden">
+      <h2 class="font-semibold text-gray-800 mb-2">Rekomendasi olahraga untuk usia Anda</h2>
+      <ul id="recList" class="space-y-2 text-sm text-gray-700"></ul>
+      <div class="text-xs text-gray-500 mt-2">Klik nama olahraga untuk memilihnya.</div>
+    </div>
+
+    <hr class="my-4" />
+
+    <!-- Pilihan & input durasi -->
+    <div class="mb-3">
+      <label class="text-sm text-gray-700">Olahraga yang dipilih</label>
+      <select id="exercise" class="mt-1 w-full p-2 border rounded">
+        <option value="">-- Pilih dari rekomendasi atau klik nama di atas --</option>
+      </select>
+    </div>
+
+    <div class="mb-3">
+      <label class="text-sm text-gray-700">Durasi (menit)</label>
+      <input id="duration" type="number" min="1" placeholder="contoh: 30" class="mt-1 w-full p-2 border rounded" />
+    </div>
+
+    <button onclick="onCalculate()" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded font-semibold">
+      Hitung Kalori 🔥
+    </button>
+
+    <div id="result" class="mt-4 text-lg font-semibold text-blue-700"></div>
+    <div id="warning" class="mt-2 text-sm text-red-600"></div>
+  </div>
+
+<script>
+  // MET values (approx) untuk perhitungan: kcal = MET × berat(kg) × waktu(jam)
+  const MET = {
+    jogging: 7.0,
+    hiit: 8.0,
+    cardio: 7.0,
+    yoga: 3.0,
+    pilates: 3.0,
+    sepeda: 6.8,
+    jalan: 3.8,
+    renang: 7.5,
+    taichi: 3.0,
+    dance: 6.5,
+    beban: 6.0
+  };
+
+  // YouTube search links / playlist (bisa diganti dengan video spesifik jika mau)
+  const YT = {
+    jogging: "https://www.youtube.com/results?search_query=jogging+workout",
+    hiit: "https://www.youtube.com/results?search_query=hiit+workout",
+    cardio: "https://www.youtube.com/results?search_query=cardio+workout",
+    yoga: "https://www.youtube.com/results?search_query=yoga+for+beginners",
+    pilates: "https://www.youtube.com/results?search_query=pilates+workout",
+    sepeda: "https://www.youtube.com/results?search_query=cycling+workout",
+    jalan: "https://www.youtube.com/results?search_query=brisk+walking+workout",
+    renang: "https://www.youtube.com/results?search_query=swimming+exercise",
+    taichi: "https://www.youtube.com/results?search_query=tai+chi+for+beginners",
+    dance: "https://www.youtube.com/results?search_query=dance+workout",
+    beban: "https://www.youtube.com/results?search_query=weight+training+beginner"
+  };
+
+  // Rekomendasi berdasarkan rentang usia — return array of {key,label}
+  function getRecommendations(age) {
+    if (age < 18) return [
+      {key:"jogging", label:"Jogging / Lari ringan"},
+      {key:"dance", label:"Dance / Zumba"},
+      {key:"sepeda", label:"Bersepeda"},
+      {key:"renang", label:"Renang"}
+    ];
+    if (age < 30) return [
+      {key:"hiit", label:"HIIT (interval)"},
+      {key:"jogging", label:"Jogging / Lari"},
+      {key:"beban", label:"Latihan beban / fitness"},
+      {key:"yoga", label:"Yoga / Pilates"}
+    ];
+    if (age < 50) return [
+      {key:"cardio", label:"Cardio (lari/sepeda)"},
+      {key:"beban", label:"Latihan beban ringan–sedang"},
+      {key:"yoga", label:"Yoga / Pilates"},
+      {key:"hiit", label:"HIIT singkat (jika sehat)"}
+    ];
+    if (age < 65) return [
+      {key:"jalan", label:"Jalan cepat (brisk walking)"},
+      {key:"renang", label:"Berenang / aerobik air"},
+      {key:"yoga", label:"Yoga / Pilates (fleksibilitas)"},
+      {key:"sepeda", label:"Bersepeda santai"}
+    ];
+    // >=65
+    return [
+      {key:"jalan", label:"Jalan kaki rutin"},
+      {key:"taichi", label:"Tai Chi (keseimbangan)"},
+      {key:"yoga", label:"Yoga ringan untuk lansia"},
+      {key:"renang", label:"Senam air / aerobik ringan"}
+    ];
+  }
+
+  // Age factor koreksi (semakin tua, faktor menurun sedikit)
+  function ageFactor(age) {
+    if (age < 30) return 1.0;
+    if (age < 50) return 0.95;
+    if (age < 65) return 0.9;
+    return 0.85;
+  }
+
+  // Gender factor (sederhana)
+  function genderFactor(gender) {
+    if (gender === "female") return 0.9; // koreksi rata-rata
+    return 1.0; // male atau lain
+  }
+
+  // UI references
+  const ageInput = document.getElementById("age");
+  const recBox = document.getElementById("recBox");
+  const recList = document.getElementById("recList");
+  const exerciseSelect = document.getElementById("exercise");
+  const weightInput = document.getElementById("weight");
+  const genderSelect = document.getElementById("gender");
+  const durationInput = document.getElementById("duration");
+  const resultDiv = document.getElementById("result");
+  const warningDiv = document.getElementById("warning");
+
+  // Ketika usia berubah -> tampilkan rekomendasi & isi dropdown
+  ageInput.addEventListener("input", () => {
+    const age = parseInt(ageInput.value);
+    resultDiv.innerText = "";
+    warningDiv.innerText = "";
+    if (!age || age <= 0) {
+      recBox.classList.add("hidden");
+      recList.innerHTML = "";
+      exerciseSelect.innerHTML = '<option value="">-- Pilih dari rekomendasi --</option>';
+      return;
+    }
+
+    const recs = getRecommendations(age);
+    recList.innerHTML = recs.map(r => `
+      <li class="p-2 border rounded hover:bg-gray-50 flex justify-between items-center">
+        <button onclick="selectExercise('${r.key}')" class="text-left text-sm font-medium text-gray-800">${r.label}</button>
+        <a href="${YT[r.key]}" target="_blank" rel="noopener" class="text-xs text-blue-600 underline ml-2">YouTube</a>
+      </li>
+    `).join("");
+
+    // populate dropdown (unique)
+    exerciseSelect.innerHTML = '<option value="">-- Pilih dari rekomendasi --</option>';
+    recs.forEach(r => {
+      exerciseSelect.innerHTML += `<option value="${r.key}">${r.label}</option>`;
+    });
+
+    recBox.classList.remove("hidden");
+  });
+
+  // fungsi ketika user klik nama olahraga di rekomendasi -> pilih di dropdown & fokus durasi
+  window.selectExercise = function(key) {
+    exerciseSelect.value = key;
+    durationInput.focus();
+    // sedikit hint ke user
+    warningDiv.innerText = `Olahraga "${exerciseSelect.options[exerciseSelect.selectedIndex].text}" dipilih. Isi durasi lalu klik Hitung.`;
+    resultDiv.innerText = "";
+    setTimeout(()=> warningDiv.innerText = "", 4000);
+  };
+
+  // Kalkulasi kalori
+  window.onCalculate = function() {
+    resultDiv.innerText = "";
+    warningDiv.innerText = "";
+
+    const age = parseInt(ageInput.value);
+    const gender = genderSelect.value;
+    const weight = parseFloat(weightInput.value);
+    const exercise = exerciseSelect.value;
+    const duration = parseFloat(durationInput.value); // menit
+
+    if (!age || age <= 0) { warningDiv.innerText = "Masukkan usia yang benar!"; return; }
+    if (!gender) { warningDiv.innerText = "Pilih jenis kelamin!"; return; }
+    if (isNaN(weight) || weight <= 0) { warningDiv.innerText = "Masukkan berat badan (kg) yang benar!"; return; }
+    if (!exercise) { warningDiv.innerText = "Pilih olahraga dari rekomendasi!"; return; }
+    if (isNaN(duration) || duration <= 0) { warningDiv.innerText = "Masukkan durasi (menit) yang benar!"; return; }
+
+    // safety warning sederhana
+    if (age >= 50 && exercise === "hiit") {
+      warningDiv.innerText = "Perhatian: HIIT berintensitas tinggi — pertimbangkan konsultasi medis sebelum mulai.";
+    }
+
+    // dasar perhitungan: kcal = MET × berat(kg) × waktu(jam)
+    const met = MET[exercise] || 4.0;
+    const hours = duration / 60;
+    let kcal = met * weight * hours;
+
+    // koreksi gender & usia
+    kcal *= genderFactor(gender);
+    kcal *= ageFactor(age);
+
+    resultDiv.innerText = `🔥 Perkiraan kalori terbakar: ${kcal.toFixed(1)} kkal selama ${duration} menit (${exercise}).`;
+
+    // saran video langsung (jika ingin buka)
+    const yt = YT[exercise];
+    if (yt) {
+      resultDiv.innerHTML += `<div class="mt-2"><a href="${yt}" target="_blank" rel="noopener" class="text-sm text-blue-600 underline">Tonton video ${exercise} di YouTube</a></div>`;
+    }
+  };
+</script>
+</body>
+</html>
